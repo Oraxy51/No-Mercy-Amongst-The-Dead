@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- # NOTE: viewport-fit=cover and maximum-scale prevent accidental pinch-zoom on iPhone Safari when tapping buttons -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="No Mercy" />
+  <title>No Mercy Amongst The Dead — Core Rules v2.2+</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- # NOTE: TOP HUD — Scenario Switcher, Awareness/Momentum/Horde Counters & Master Mute -->
+    <header id="top-hud">
+      <div class="brand-row">
+        <div>
+          <h1>NO MERCY <span class="sub">AMONGST THE DEAD v2.2</span></h1>
+          <div id="scenario-subtitle" class="muted">Scenario 1: Gas the Truck (12×12)</div>
+        </div>
+        <div class="top-controls">
+          <button class="pill-btn active" id="btn-scen-diner" onclick="Game.loadScenario('diner')">1. Diner (12×12)</button>
+          <button class="pill-btn" id="btn-scen-warehouse" onclick="Game.loadScenario('warehouse')">2. Airdrop (18×18)</button>
+          <button class="pill-btn" id="btn-saferoom" onclick="Game.openSafeRoom()">🛡️ Safe Room</button>
+          <button class="pill-btn" id="btn-mute" onclick="Game.toggleMute()">🔊 SFX</button>
+        </div>
+      </div>
+
+      <!-- # NOTE: GLOBAL METERS BAR — Sector Awareness, Horde Timer, Squad Momentum & Round -->
+      <div id="meters-bar">
+        <div class="meter-box">
+          <span class="meter-label">ROUND</span>
+          <span class="meter-val" id="hud-round">1</span>
+        </div>
+        <div class="meter-box">
+          <span class="meter-label">AWARENESS</span>
+          <span class="meter-val warn" id="hud-awareness">2 / 10</span>
+        </div>
+        <div class="meter-box">
+          <span class="meter-label">HORDE TIMER</span>
+          <span class="meter-val danger" id="hud-horde">IDLE</span>
+        </div>
+        <div class="meter-box">
+          <span class="meter-label">MOMENTUM</span>
+          <span class="meter-val accent" id="hud-momentum">1 / 6</span>
+        </div>
+        <div class="meter-box" id="quadrant-heat-box" style="display:none;">
+          <span class="meter-label">QUADRANT HEAT</span>
+          <span class="meter-val" id="hud-heat">NW:0 NE:0 SW:0 SE:0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- # NOTE: MAIN WORKSPACE — Tactical Grid + Side Inspector / Squad / Deck Panel -->
+    <main id="workspace">
+      <section id="board-panel">
+        <div id="grid-container">
+          <div id="battle-grid"></div>
+        </div>
+
+        <!-- # NOTE: ACTION BAR — Thumb-friendly buttons for iPhone & Desktop -->
+        <div id="action-bar">
+          <button class="act-btn" onclick="Game.setMode('move')">🥾 Move (5 STA)</button>
+          <button class="act-btn" onclick="Game.quickStep()">💨 Quick Step (2 Free)</button>
+          <button class="act-btn" onclick="Game.setMode('dash')">⚡ Dash (10 STA)</button>
+          <button class="act-btn" onclick="Game.setMode('attack')">🎯 Attack (5 STA)</button>
+          <button class="act-btn" onclick="Game.searchCurrentTile()">🔍 Search (5 STA)</button>
+          <button class="act-btn" onclick="Game.toggleCrouch()">🧎 Crouch / Stand</button>
+          <button class="act-btn" onclick="Game.stopDropRoll()">🔥 Drop & Roll (5)</button>
+          <button class="act-btn" onclick="Game.reloadWeapon()">🔄 Reload (5 STA)</button>
+          <button class="act-btn end-turn" onclick="Game.endHeroTurn()">⏭️ End Turn</button>
+        </div>
+      </section>
+
+      <aside id="side-panel">
+        <!-- # NOTE: TILE & UNIT INSPECTOR (Populates FIRST whenever you click/tap any tile!) -->
+        <div class="card-panel" id="tile-inspector">
+          <div class="panel-title">📍 TILE & TARGET INSPECTOR</div>
+          <div id="inspector-body" class="muted">Tap any square on the grid to inspect terrain, cover, multi-tile vehicles, loot, or units before acting.</div>
+          <div id="inspector-actions" class="chip-row"></div>
+        </div>
+
+        <!-- # NOTE: TEAM-AT-A-GLANCE SQUAD HUD -->
+        <div class="card-panel">
+          <div class="panel-title">👥 SQUAD STATUS (TAP HERO TO SELECT)</div>
+          <div id="squad-list"></div>
+        </div>
+
+        <!-- # NOTE: MOMENTUM SPEND BAR (§2.5 Core Rules v2.2) -->
+        <div class="card-panel">
+          <div class="panel-title">⚡ SPEND SQUAD MOMENTUM</div>
+          <div class="chip-row">
+            <button class="mini-btn" onclick="Game.spendMomentum('step')">1M: Free 1-Tile Step</button>
+            <button class="mini-btn" onclick="Game.spendMomentum('damage')">1M: +1d6 Next Hit</button>
+            <button class="mini-btn" onclick="Game.spendMomentum('stamina')">2M: +2 Stamina</button>
+            <button class="mini-btn" onclick="Game.spendMomentum('bonusDie')">2M: +1d6 Next Roll</button>
+          </div>
+        </div>
+
+        <!-- # NOTE: SHARED PLAYER HAND (0-STA Maneuvers & Gear) -->
+        <div class="card-panel">
+          <div class="panel-title">🃏 SHARED COMMANDER HAND (<span id="hand-count">0</span>/4)</div>
+          <div id="hand-list"></div>
+        </div>
+
+        <!-- # NOTE: ZOMBIE DIRECTOR THREAT TIMELINE -->
+        <div class="card-panel">
+          <div class="panel-title">☣️ ZOMBIE THREAT HAND (AI HOLDS 1 TURN)</div>
+          <div id="zombie-hand-list" class="muted"></div>
+        </div>
+
+        <!-- # NOTE: COMBAT & TELEMETRY LOG -->
+        <div class="card-panel">
+          <div class="panel-title">📜 TACTICAL TELEMETRY LOG</div>
+          <div id="combat-log"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- # NOTE: SAFE ROOM MODAL (Intermediary XP Upgrade & Deck Pruning Stage) -->
+  <div id="saferoom-modal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🛡️ SAFE ROOM — REST, UPGRADE & DECK PREP</h2>
+        <button class="pill-btn" onclick="Game.closeSafeRoom()">Resume Mission ✕</button>
+      </div>
+      <p class="muted">All stat upgrades and unlocked perks carry forward into the next mission! Safe Room music active.</p>
+      <div id="saferoom-heroes"></div>
+      <div class="modal-footer">
+        <button class="act-btn" onclick="Game.deployNextMission()">🚀 Deploy to Next Scenario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- # NOTE: CIVILIAN DIALOGUE / ORDER MODAL (Follow Me, Stay, Run for It, Save Yourself) -->
+  <div id="civilian-modal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="civ-modal-title">🗣️ SURVIVOR ENCOUNTER</h2>
+        <button class="pill-btn" onclick="document.getElementById('civilian-modal').style.display='none'">Close ✕</button>
+      </div>
+      <p id="civ-modal-desc"></p>
+      <div class="chip-row" id="civ-modal-options"></div>
+    </div>
+  </div>
+
+  <!-- # NOTE: SCRIPT LOAD ORDER MATTERS!
+       1. tuning.js (numbers) -> 2. sprites.js (images) -> 3. audio.js (SFX/music)
+       -> 4. scenarios.js (maps/entities) -> 5. engine.js (game loop & UI) -->
+  <script src="js/tuning.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/scenarios.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
