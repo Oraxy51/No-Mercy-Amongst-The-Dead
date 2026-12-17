@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>No Mercy Amongst The Dead — v2.6</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>No Mercy Amongst The Dead</h1>
+      <span class="badge">v2.6 Canonical</span>
+    </div>
+    <div class="top-stats">
+      <div class="stat-pill">Round <strong id="ui-round">1</strong></div>
+      <div class="stat-pill danger">Awareness <strong id="ui-awareness">0/10</strong></div>
+      <div class="stat-pill info">Momentum <strong id="ui-momentum">0/6</strong></div>
+      <div class="stat-pill">Truck Fuel <strong id="ui-fuel">0/8</strong></div>
+      <div class="stat-pill">Key <strong id="ui-key">MISSING</strong></div>
+      <div class="stat-pill">Zombies <strong id="ui-zcount">3/8</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Squad & Cards -->
+    <section class="panel">
+      <div class="panel-header">Squad &amp; Token Belt</div>
+      <div class="panel-body">
+        <div id="hero-list"></div>
+        <div class="panel-header" style="margin-top:6px;">Hand (Max 4)</div>
+        <div class="hand-row" id="card-hand"></div>
+      </div>
+    </section>
+
+    <!-- Center Column: 12x12 Battle Grid -->
+    <section class="map-container">
+      <canvas id="gameCanvas"></canvas>
+    </section>
+
+    <!-- Right Column: Actions, Tile Inspector & Log -->
+    <section class="panel">
+      <div class="panel-header">Actions &amp; Stances</div>
+      <div class="panel-body">
+        <div class="action-grid">
+          <button id="btn-move" onclick="NM_UI.selectAction('move')">Move (5 STA)</button>
+          <button id="btn-attack" onclick="NM_UI.selectAction('attack')">Attack (5 STA)</button>
+          <button id="btn-search" onclick="NM_UI.selectAction('search')">Search (5 STA)</button>
+          <button id="btn-interact" onclick="NM_UI.selectAction('interact')">Fuel/Key (2 STA)</button>
+          <button onclick="NM_ENGINE.setStance('Crouch'); NM_UI.renderAll();">Crouch (0 STA)</button>
+          <button onclick="NM_ENGINE.setStance('Prone'); NM_UI.renderAll();">Prone (0 STA)</button>
+          <button onclick="NM_ENGINE.setStance('Standing'); NM_UI.renderAll();">Stand Up</button>
+          <button class="primary" onclick="NM_UI.endTurn()">End Hero Phase</button>
+        </div>
+
+        <div class="panel-header" style="margin-top:6px;">Tile Inspector</div>
+        <div class="inspector" id="tile-inspector">
+          <div><span>Hover a tile on the grid</span></div>
+        </div>
+
+        <div class="panel-header" style="margin-top:6px;">Combat Log</div>
+        <div class="log-box" id="combat-log"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="cutin-overlay">
+    <div class="cutin-box">
+      <h2 id="cutin-title">HEADSHOT!</h2>
+      <p id="cutin-desc">Click anywhere to continue.</p>
+    </div>
+  </div>
+
+  <script src="js/rules-config.js"></script>
+  <script src="js/cards-and-enemies.js"></script>
+  <script src="js/scenarios.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    NM_ENGINE.init();
+    NM_UI.init();
+  </script>
+</body>
+</html>
